@@ -1,0 +1,1327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>memoryOS AI</title>
+  <style>
+    :root {
+      --paper: #f6f1e8;
+      --paper-strong: #fffaf1;
+      --ink: #1e2430;
+      --muted: #6c7280;
+      --line: rgba(30, 36, 48, 0.12);
+      --accent: #0f766e;
+      --accent-strong: #115e59;
+      --accent-soft: rgba(15, 118, 110, 0.1);
+      --gold: #c27c2c;
+      --rose: #a44a3f;
+      --shadow: 0 24px 60px rgba(30, 36, 48, 0.12);
+      --radius: 24px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Avenir Next", "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(194, 124, 44, 0.16), transparent 26%),
+        radial-gradient(circle at top right, rgba(15, 118, 110, 0.18), transparent 28%),
+        linear-gradient(180deg, #efe8db 0%, #f8f3ea 100%);
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(30, 36, 48, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(30, 36, 48, 0.025) 1px, transparent 1px);
+      background-size: 24px 24px;
+      pointer-events: none;
+    }
+
+    .page {
+      position: relative;
+      z-index: 1;
+      padding: 28px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(320px, 1.05fr) minmax(320px, 0.95fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .panel {
+      background: rgba(255, 250, 241, 0.88);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      animation: lift 480ms ease both;
+    }
+
+    .panel:nth-child(2) {
+      animation-delay: 90ms;
+    }
+
+    .hero {
+      padding: 28px;
+      border-bottom: 1px solid var(--line);
+      background:
+        linear-gradient(135deg, rgba(15, 118, 110, 0.11), transparent 58%),
+        linear-gradient(135deg, rgba(194, 124, 44, 0.12), transparent 75%);
+    }
+
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.62);
+      color: var(--muted);
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .logout-button {
+      border: 1px solid rgba(30, 36, 48, 0.12);
+      border-radius: 999px;
+      padding: 8px 12px;
+      background: rgba(255, 255, 255, 0.66);
+      color: var(--muted);
+      font: inherit;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 6px rgba(15, 118, 110, 0.14);
+    }
+
+    h1 {
+      margin: 18px 0 8px;
+      font-family: "Iowan Old Style", "Palatino Linotype", serif;
+      font-size: clamp(2rem, 4vw, 3.15rem);
+      line-height: 0.95;
+      letter-spacing: -0.03em;
+    }
+
+    .subtitle {
+      margin: 0;
+      max-width: 52ch;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 22px;
+    }
+
+    .stat {
+      padding: 14px 16px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.76);
+      border: 1px solid rgba(30, 36, 48, 0.08);
+    }
+
+    .stat-label {
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .stat-value {
+      margin-top: 6px;
+      font-size: 1.7rem;
+      font-weight: 700;
+    }
+
+    .chat-shell {
+      display: flex;
+      flex-direction: column;
+      min-height: 72vh;
+    }
+
+    .prompt-bar {
+      display: flex;
+      gap: 10px;
+      padding: 18px 22px 0;
+      flex-wrap: wrap;
+    }
+
+    .prompt-chip {
+      border: 0;
+      border-radius: 999px;
+      padding: 10px 14px;
+      background: var(--accent-soft);
+      color: var(--accent-strong);
+      font: inherit;
+      cursor: pointer;
+      transition: transform 160ms ease, background 160ms ease;
+    }
+
+    .prompt-chip:hover {
+      transform: translateY(-1px);
+      background: rgba(15, 118, 110, 0.16);
+    }
+
+    .mode-panel {
+      display: grid;
+      gap: 12px;
+      padding: 4px 2px 0;
+    }
+
+    .mode-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .mode-label {
+      color: var(--muted);
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    .mode-selector {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .mode-chip {
+      border: 1px solid rgba(30, 36, 48, 0.12);
+      border-radius: 999px;
+      padding: 10px 14px;
+      background: rgba(255, 255, 255, 0.82);
+      color: var(--ink);
+      font: inherit;
+      cursor: pointer;
+      transition: transform 160ms ease, background 160ms ease, border-color 160ms ease;
+    }
+
+    .mode-chip:hover {
+      transform: translateY(-1px);
+      border-color: rgba(15, 118, 110, 0.35);
+    }
+
+    .mode-chip.active {
+      background: var(--ink);
+      color: white;
+      border-color: var(--ink);
+      box-shadow: 0 12px 24px rgba(30, 36, 48, 0.16);
+    }
+
+    .mode-note {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+      min-height: 2.8em;
+    }
+
+    .chat-log {
+      flex: 1;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-height: 280px;
+      max-height: 52vh;
+      overflow: auto;
+    }
+
+    .message {
+      max-width: 82%;
+      padding: 14px 16px;
+      border-radius: 18px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      animation: pop 220ms ease both;
+    }
+
+    .message.user {
+      margin-left: auto;
+      background: var(--accent);
+      color: white;
+      border-bottom-right-radius: 6px;
+    }
+
+    .message.assistant {
+      background: rgba(255, 255, 255, 0.82);
+      border: 1px solid rgba(30, 36, 48, 0.08);
+      border-bottom-left-radius: 6px;
+    }
+
+    .message-meta {
+      margin-bottom: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      opacity: 0.78;
+    }
+
+    .composer {
+      padding: 18px 22px 22px;
+      border-top: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.5);
+    }
+
+    .composer form {
+      display: grid;
+      gap: 12px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 110px;
+      resize: vertical;
+      border: 1px solid rgba(30, 36, 48, 0.12);
+      border-radius: 20px;
+      padding: 16px 18px;
+      font: inherit;
+      color: inherit;
+      background: rgba(255, 255, 255, 0.88);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    }
+
+    textarea:focus {
+      outline: 2px solid rgba(15, 118, 110, 0.2);
+      border-color: rgba(15, 118, 110, 0.4);
+    }
+
+    .composer-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .action-buttons {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .button {
+      border: 0;
+      border-radius: 999px;
+      padding: 12px 18px;
+      background: var(--ink);
+      color: white;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 160ms ease, opacity 160ms ease;
+    }
+
+    .button.secondary {
+      border: 1px solid rgba(30, 36, 48, 0.14);
+      background: rgba(255, 255, 255, 0.85);
+      color: var(--ink);
+    }
+
+    .button.listening {
+      background: #b42318;
+      color: white;
+    }
+
+    .button:hover {
+      transform: translateY(-1px);
+    }
+
+    .button:disabled {
+      opacity: 0.55;
+      cursor: wait;
+      transform: none;
+    }
+
+    .dashboard {
+      display: grid;
+      gap: 16px;
+      padding: 22px;
+    }
+
+    .card {
+      padding: 18px;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.74);
+      border: 1px solid rgba(30, 36, 48, 0.08);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .card h2 {
+      margin: 0;
+      font-size: 1.05rem;
+      letter-spacing: -0.02em;
+    }
+
+    .meta {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .list-item {
+      padding: 14px;
+      border-radius: 18px;
+      background: rgba(246, 241, 232, 0.8);
+      border: 1px solid rgba(30, 36, 48, 0.08);
+    }
+
+    .list-item strong {
+      display: block;
+      font-size: 1rem;
+      margin-bottom: 4px;
+    }
+
+    .item-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 4px;
+    }
+
+    .path {
+      color: var(--accent-strong);
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      background: rgba(194, 124, 44, 0.12);
+      color: var(--gold);
+    }
+
+    .badge.delete {
+      background: rgba(164, 74, 63, 0.1);
+      color: var(--rose);
+    }
+
+    .task-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 0 0 12px;
+    }
+
+    .task-tab {
+      border: 1px solid rgba(30, 36, 48, 0.12);
+      border-radius: 999px;
+      padding: 7px 10px;
+      background: rgba(255, 255, 255, 0.74);
+      color: var(--muted);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .task-tab.active {
+      background: var(--ink);
+      color: white;
+      border-color: var(--ink);
+    }
+
+    .inline-delete {
+      border: 1px solid rgba(164, 74, 63, 0.2);
+      border-radius: 999px;
+      padding: 7px 11px;
+      background: rgba(164, 74, 63, 0.08);
+      color: var(--rose);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 160ms ease, background 160ms ease;
+    }
+
+    .inline-delete:hover {
+      transform: translateY(-1px);
+      background: rgba(164, 74, 63, 0.14);
+    }
+
+    .inline-delete:disabled {
+      opacity: 0.55;
+      cursor: wait;
+      transform: none;
+    }
+
+    .empty {
+      padding: 18px;
+      border-radius: 18px;
+      border: 1px dashed rgba(30, 36, 48, 0.16);
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.4);
+      text-align: center;
+    }
+
+    .due-alerts {
+      display: grid;
+      gap: 10px;
+    }
+
+    .due-alert {
+      border: 1px solid rgba(15, 118, 110, 0.22);
+      border-radius: 18px;
+      padding: 14px;
+      background: rgba(15, 118, 110, 0.1);
+    }
+
+    .due-alert strong {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    @keyframes lift {
+      from {
+        opacity: 0;
+        transform: translateY(18px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes pop {
+      from {
+        opacity: 0;
+        transform: translateY(6px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @media (max-width: 980px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .chat-shell {
+        min-height: auto;
+      }
+
+      .chat-log {
+        max-height: 42vh;
+      }
+
+      .stats {
+        grid-template-columns: 1fr;
+      }
+
+      .message {
+        max-width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <div class="layout">
+      <section class="panel chat-shell">
+        <div class="hero">
+          <div class="hero-top">
+            <div class="eyebrow">
+              <span class="dot"></span>
+              Local memory desk
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button class="logout-button" id="familyButton" type="button" onclick="location.href='/family'">👨‍👩‍👧 Family</button>
+              <button class="logout-button" id="logoutButton" type="button">Log out</button>
+            </div>
+          </div>
+          <h1>Chat with your object memory.</h1>
+          <p class="subtitle">
+            Save where you kept something, ask where it is, and watch the database update in real time.
+          </p>
+          <div class="stats">
+            <div class="stat">
+              <div class="stat-label">Memories</div>
+              <div class="stat-value" id="memoryCount">0</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">Reminders</div>
+              <div class="stat-value" id="reminderCount">0</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">Recent activity</div>
+              <div class="stat-value" id="historyCount">0</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="prompt-bar">
+          <button class="prompt-chip" type="button" data-mode="store_location" data-prompt="I kept my passport in the grey drawer under the TV">Store a location</button>
+          <button class="prompt-chip" type="button" data-mode="query_location" data-prompt="Where is my passport?">Ask where something is</button>
+          <button class="prompt-chip" type="button" data-mode="store_reminder" data-prompt="Coffee powder is almost over, remind me to buy it">Add a reminder</button>
+        </div>
+
+        <div class="chat-log" id="chatLog">
+          <div class="message assistant">
+            Tell me what you stored, moved, removed, or want to find. I’ll save it and the right-side dashboard will refresh automatically.
+          </div>
+        </div>
+
+        <div class="composer">
+          <form id="chatForm">
+            <div class="mode-panel">
+              <div class="mode-row">
+                <span class="mode-label">Mode</span>
+                <div class="mode-selector" id="modeSelector">
+                  <button class="mode-chip active" type="button" data-chat-mode="auto">Auto</button>
+                  <button class="mode-chip" type="button" data-chat-mode="store_location">Store Location</button>
+                  <button class="mode-chip" type="button" data-chat-mode="query_location">Ask Location</button>
+                  <button class="mode-chip" type="button" data-chat-mode="store_reminder">Add Reminder</button>
+                  <button class="mode-chip" type="button" data-chat-mode="query_reminder">Show Reminders</button>
+                  <button class="mode-chip" type="button" data-chat-mode="update">Update</button>
+                  <button class="mode-chip" type="button" data-chat-mode="delete">Delete</button>
+                </div>
+              </div>
+              <div class="mode-note" id="modeNote">
+                Auto reads the sentence and chooses the action. Pick a mode to override intent detection.
+              </div>
+            </div>
+            <textarea id="messageInput" placeholder="Example: I moved my charger to the study table"></textarea>
+            <div class="composer-actions">
+              <div class="hint" id="statusText">Ready.</div>
+              <div class="action-buttons">
+                <button class="button secondary" id="voiceButton" type="button">Voice</button>
+                <button class="button" id="sendButton" type="submit">Send to memoryOS AI</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <div class="dashboard">
+          <section class="card" id="dueRemindersCard" style="display:none;">
+            <div class="card-header">
+              <h2>Due Now</h2>
+              <span class="meta">Time reminders</span>
+            </div>
+            <div class="due-alerts" id="dueRemindersList"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-header">
+              <h2>Stored Memories</h2>
+              <span class="meta" id="memoryMeta">Family view</span>
+            </div>
+            <div class="list" id="memoriesList"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-header">
+              <h2>Reminders</h2>
+              <span class="meta">Pending items</span>
+            </div>
+            <div class="task-tabs" id="taskTabs">
+              <button class="task-tab active" type="button" data-task-filter="assigned_to_me">Assigned to me</button>
+              <button class="task-tab" type="button" data-task-filter="assigned_by_me">Assigned by me</button>
+              <button class="task-tab" type="button" data-task-filter="all">All family tasks</button>
+            </div>
+            <div class="list" id="remindersList"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-header">
+              <h2>Family Members</h2>
+              <span class="meta" id="familyMeta">Workspace</span>
+            </div>
+            <div class="list" id="familyList"></div>
+            <form id="memberForm" style="display:grid; gap:10px; margin-top:12px;">
+              <button class="button secondary" type="submit">Create invite code</button>
+              <div class="muted" id="inviteCodeText">Invite codes let family members choose their own login.</div>
+            </form>
+          </section>
+
+          <section class="card">
+            <div class="card-header">
+              <h2>Recent Activity</h2>
+              <span class="meta">Audit trail</span>
+            </div>
+            <div class="list" id="historyList"></div>
+          </section>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    const chatForm = document.getElementById("chatForm");
+    const messageInput = document.getElementById("messageInput");
+    const sendButton = document.getElementById("sendButton");
+    const voiceButton = document.getElementById("voiceButton");
+    const logoutButton = document.getElementById("logoutButton");
+    const chatLog = document.getElementById("chatLog");
+    const statusText = document.getElementById("statusText");
+    const modeNote = document.getElementById("modeNote");
+    const modeButtons = Array.from(document.querySelectorAll("[data-chat-mode]"));
+
+    const memoriesList = document.getElementById("memoriesList");
+    const remindersList = document.getElementById("remindersList");
+    const dueRemindersCard = document.getElementById("dueRemindersCard");
+    const dueRemindersList = document.getElementById("dueRemindersList");
+    const historyList = document.getElementById("historyList");
+    const familyList = document.getElementById("familyList");
+    const familyMeta = document.getElementById("familyMeta");
+    const memberForm = document.getElementById("memberForm");
+    const inviteCodeText = document.getElementById("inviteCodeText");
+    const taskTabs = Array.from(document.querySelectorAll("[data-task-filter]"));
+
+    const memoryCount = document.getElementById("memoryCount");
+    const reminderCount = document.getElementById("reminderCount");
+    const historyCount = document.getElementById("historyCount");
+    const memoryMeta = document.getElementById("memoryMeta");
+    const MODE_LABELS = {
+      auto: "Auto",
+      store_location: "Store Location",
+      query_location: "Ask Location",
+      store_reminder: "Add Reminder",
+      query_reminder: "Show Reminders",
+      update: "Update",
+      delete: "Delete"
+    };
+    const MODE_NOTES = {
+      auto: "Auto reads the sentence and chooses the action. Pick a mode to override intent detection.",
+      store_location: "Store Location mode will save an item and its place. For nested spots, use inner > outer, like: file > red bag > wardrobe > bedroom.",
+      query_location: "Ask Location mode focuses on answering where something is. Example: passport.",
+      store_reminder: "Add Reminder mode saves reminder items directly. It also supports event lists, like: before leaving for office remind me to take helmet, bike keys, id card.",
+      query_reminder: "Show Reminders mode returns your reminder list, and it can answer event questions like what to carry before leaving for office.",
+      update: "Update mode expects an item and its new place. Example: charger to living room.",
+      delete: "Delete mode removes an item from memory. Example: passport."
+    };
+    const MODE_PLACEHOLDERS = {
+      auto: "Example: I moved my charger to the study table",
+      store_location: "Example: passport in file > red bag > wardrobe > bedroom",
+      query_location: "Example: passport",
+      store_reminder: "Example: before leaving for office remind me to take helmet, bike keys, id card",
+      query_reminder: "Example: i am leaving for office what should i carry?",
+      update: "Example: charger to living room",
+      delete: "Example: passport"
+    };
+    const INTENT_LABELS = {
+      STORE_LOCATION: "Stored as location",
+      QUERY_LOCATION: "Answered as location lookup",
+      QUERY_OBJECTS_IN_LOCATION: "Answered as location inventory",
+      STORE_REMINDER: "Saved as reminder",
+      QUERY_REMINDER: "Returned reminders",
+      UPDATE: "Updated location",
+      DELETE: "Deleted from memory",
+      UNKNOWN: "Needs clarification"
+    };
+
+    let selectedMode = "auto";
+    let currentUser = null;
+    let currentTaskFilter = "assigned_to_me";
+    let notifiedReminderIds = new Set();
+    let recognition = null;
+    let isListening = false;
+    let voiceBaseText = "";
+
+    function addMessage(role, text, meta = null) {
+      const bubble = document.createElement("div");
+      bubble.className = `message ${role}`;
+
+      if (meta) {
+        const label = document.createElement("div");
+        label.className = "message-meta";
+        label.textContent = meta;
+        bubble.appendChild(label);
+      }
+
+      const content = document.createElement("div");
+      content.textContent = text;
+      bubble.appendChild(content);
+      chatLog.appendChild(bubble);
+      chatLog.scrollTop = chatLog.scrollHeight;
+    }
+
+    function setMode(mode) {
+      selectedMode = MODE_LABELS[mode] ? mode : "auto";
+
+      modeButtons.forEach((button) => {
+        button.classList.toggle("active", button.dataset.chatMode === selectedMode);
+      });
+
+      messageInput.placeholder = MODE_PLACEHOLDERS[selectedMode];
+      modeNote.textContent = MODE_NOTES[selectedMode];
+      statusText.textContent = selectedMode === "auto"
+        ? "Ready in Auto mode."
+        : `Ready in ${MODE_LABELS[selectedMode]} mode.`;
+    }
+
+    function formatDate(value) {
+      if (!value) {
+        return "No timestamp";
+      }
+
+      const parsed = new Date(value.replace(" ", "T"));
+      if (Number.isNaN(parsed.getTime())) {
+        return value;
+      }
+
+      return parsed.toLocaleString();
+    }
+
+    function renderEmpty(target, text) {
+      target.innerHTML = "";
+      const empty = document.createElement("div");
+      empty.className = "empty";
+      empty.textContent = text;
+      target.appendChild(empty);
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll("\"", "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+
+    function buildDeleteButton(label) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "inline-delete";
+      button.textContent = label;
+      return button;
+    }
+
+    async function markReminderDone(reminderId, label) {
+      statusText.textContent = `Completing ${label}...`;
+      const response = await fetch(`/api/reminders/${reminderId}/done`, {
+        method: "POST"
+      });
+      if (!response.ok) {
+        const payload = await response.json().catch(() => ({ detail: "Could not complete reminder" }));
+        throw new Error(payload.detail || "Could not complete reminder");
+      }
+      notifiedReminderIds.delete(reminderId);
+      statusText.textContent = `${label} completed.`;
+      await refreshDashboard();
+      await checkDueReminders();
+    }
+
+    async function deleteDashboardItem(kind, id, label) {
+      const confirmed = window.confirm(`Delete ${label} from the dashboard?`);
+      if (!confirmed) {
+        return;
+      }
+
+      statusText.textContent = `Deleting ${label}...`;
+
+      try {
+        const response = await fetch(`/api/${kind}/${id}`, {
+          method: "DELETE"
+        });
+
+        if (!response.ok) {
+          const payload = await response.json().catch(() => ({ detail: "Delete failed" }));
+          throw new Error(payload.detail || "Delete failed");
+        }
+
+        addMessage("assistant", `Deleted ${label}.`, "Dashboard delete");
+        statusText.textContent = `${label} deleted.`;
+        await refreshDashboard();
+      } catch (error) {
+        addMessage("assistant", `Error deleting ${label}: ${error.message}`, "Delete failed");
+        statusText.textContent = "Delete failed.";
+      }
+    }
+
+    function renderMemories(memories) {
+      memoriesList.innerHTML = "";
+
+      if (!memories.length) {
+        renderEmpty(memoriesList, "No memories stored yet.");
+        return;
+      }
+
+      memories.forEach((memory) => {
+        const item = document.createElement("article");
+        item.className = "list-item";
+        const path = memory.location_path || "No saved location";
+        const deleteButton = buildDeleteButton("Delete");
+
+        item.innerHTML = `
+          <div class="item-head">
+            <strong>${escapeHtml(memory.object_name)}</strong>
+          </div>
+          <div class="path">${escapeHtml(path)}</div>
+          ${memory.context_note ? `<div class="muted">Note: ${escapeHtml(memory.context_note)}</div>` : ""}
+          ${memory.raw_utterance ? `<div class="muted">From chat: ${escapeHtml(memory.raw_utterance)}</div>` : ""}
+          <div class="muted">${escapeHtml(memory.visibility || "private")} · saved by ${escapeHtml(memory.username || "unknown")}</div>
+          <div class="muted">Updated ${formatDate(memory.last_confirmed_at)} · Confidence ${Number(memory.confidence ?? 0).toFixed(2)}</div>
+        `;
+
+        deleteButton.addEventListener("click", async () => {
+          deleteButton.disabled = true;
+          await deleteDashboardItem("memories", memory.id, memory.object_name);
+          deleteButton.disabled = false;
+        });
+
+        item.querySelector(".item-head").appendChild(deleteButton);
+
+        memoriesList.appendChild(item);
+      });
+    }
+
+    function reminderMatchesFilter(reminder) {
+      const username = currentUser?.username;
+      if (!username || currentTaskFilter === "all") {
+        return true;
+      }
+      if (currentTaskFilter === "assigned_to_me") {
+        return (reminder.assigned_to_username || reminder.username) === username;
+      }
+      if (currentTaskFilter === "assigned_by_me") {
+        return reminder.username === username && (reminder.assigned_to_username || reminder.username) !== username;
+      }
+      return true;
+    }
+
+    function renderReminders(reminders) {
+      remindersList.innerHTML = "";
+      const visibleReminders = reminders.filter(reminderMatchesFilter);
+
+      if (!visibleReminders.length) {
+        renderEmpty(remindersList, "No reminders waiting.");
+        return;
+      }
+
+      visibleReminders.forEach((reminder) => {
+        const item = document.createElement("article");
+        item.className = "list-item";
+        const deleteButton = buildDeleteButton("Delete");
+        const assignee = reminder.assigned_to_username || reminder.username || "unknown";
+        const relation = currentUser?.username === assignee
+          ? "Assigned to me"
+          : (currentUser?.username === reminder.username ? "Assigned by me" : "Family task");
+
+        item.innerHTML = `
+          <div class="item-head">
+            <strong>${escapeHtml(reminder.item)}</strong>
+          </div>
+          <div class="badge">${escapeHtml(relation)}</div>
+          ${reminder.reason ? `<div class="muted">${escapeHtml(reminder.reason)}</div>` : ""}
+          ${reminder.trigger_value ? `<div class="muted">Trigger: ${escapeHtml(reminder.trigger_value)}</div>` : ""}
+          <div class="muted">Assigned to ${escapeHtml(assignee)} · created by ${escapeHtml(reminder.username || "unknown")}</div>
+          <div class="muted">Created ${formatDate(reminder.created_at)}</div>
+        `;
+
+        deleteButton.addEventListener("click", async () => {
+          deleteButton.disabled = true;
+          await deleteDashboardItem("reminders", reminder.id, reminder.item);
+          deleteButton.disabled = false;
+        });
+
+        item.querySelector(".item-head").appendChild(deleteButton);
+        remindersList.appendChild(item);
+      });
+    }
+
+    function showBrowserNotification(reminder) {
+      if (!("Notification" in window) || Notification.permission !== "granted") {
+        return;
+      }
+      if (notifiedReminderIds.has(reminder.id)) {
+        return;
+      }
+      notifiedReminderIds.add(reminder.id);
+      new Notification("memoryOS AI reminder", {
+        body: `${reminder.item} · ${reminder.trigger_value || "due now"}`
+      });
+    }
+
+    function renderDueReminders(reminders) {
+      dueRemindersList.innerHTML = "";
+      dueRemindersCard.style.display = reminders.length ? "block" : "none";
+
+      reminders.forEach((reminder) => {
+        showBrowserNotification(reminder);
+        const item = document.createElement("article");
+        item.className = "due-alert";
+        const doneButton = buildDeleteButton("Done");
+        doneButton.textContent = "Done";
+        item.innerHTML = `
+          <strong>${escapeHtml(reminder.item)}</strong>
+          <div class="muted">Due at ${escapeHtml(reminder.trigger_value || "now")}</div>
+        `;
+        doneButton.addEventListener("click", async () => {
+          doneButton.disabled = true;
+          try {
+            await markReminderDone(reminder.id, reminder.item);
+          } catch (error) {
+            statusText.textContent = error.message;
+            doneButton.disabled = false;
+          }
+        });
+        item.appendChild(doneButton);
+        dueRemindersList.appendChild(item);
+      });
+    }
+
+    async function checkDueReminders() {
+      const response = await fetch("/api/reminders/due");
+      if (response.status === 401) {
+        window.location.href = "/login";
+        return;
+      }
+      if (!response.ok) {
+        return;
+      }
+      const payload = await response.json();
+      renderDueReminders(payload.reminders || []);
+    }
+
+    function renderFamily(members) {
+      familyList.innerHTML = "";
+
+      if (!members.length) {
+        renderEmpty(familyList, "No family members yet.");
+        return;
+      }
+
+      members.forEach((member) => {
+        const item = document.createElement("article");
+        item.className = "list-item";
+        item.innerHTML = `
+          <strong>${escapeHtml(member.display_name || member.username)}</strong>
+          <div class="muted">@${escapeHtml(member.username)} · ${escapeHtml(member.role || "member")}</div>
+        `;
+        familyList.appendChild(item);
+      });
+    }
+
+    function badgeClass(action) {
+      return action === "deleted" ? "badge delete" : "badge";
+    }
+
+    function renderHistory(history) {
+      historyList.innerHTML = "";
+
+      if (!history.length) {
+        renderEmpty(historyList, "No recent activity yet.");
+        return;
+      }
+
+      history.forEach((entry) => {
+        const item = document.createElement("article");
+        item.className = "list-item";
+
+        item.innerHTML = `
+          <div class="${badgeClass(entry.action)}">${escapeHtml(entry.action)}</div>
+          <strong>${escapeHtml(entry.object_name || "Unknown item")}</strong>
+          ${entry.current_location_path ? `<div class="muted">Now: ${escapeHtml(entry.current_location_path)}</div>` : ""}
+          ${entry.old_location_path ? `<div class="muted">Before: ${escapeHtml(entry.old_location_path)}</div>` : ""}
+          <div class="muted">${formatDate(entry.timestamp)}</div>
+        `;
+        historyList.appendChild(item);
+      });
+    }
+
+    async function refreshDashboard() {
+      const response = await fetch("/api/dashboard");
+      if (response.status === 401) {
+        window.location.href = "/login";
+        return;
+      }
+      if (!response.ok) {
+        throw new Error("Failed to load dashboard");
+      }
+
+      const snapshot = await response.json();
+      currentUser = snapshot.current_user || null;
+
+      renderMemories(snapshot.memories || []);
+      renderReminders(snapshot.reminders || []);
+      renderHistory(snapshot.history || []);
+      renderFamily(snapshot.family_members || []);
+
+      memoryCount.textContent = String(snapshot.counts?.memories ?? 0);
+      reminderCount.textContent = String(snapshot.counts?.reminders ?? 0);
+      historyCount.textContent = String(snapshot.counts?.history ?? 0);
+      memoryMeta.textContent = `${snapshot.current_user?.family_name || "Family"} · ${snapshot.counts?.family_members ?? 0} members`;
+      familyMeta.textContent = snapshot.current_user?.role === "admin" ? "Admin" : "Member";
+      memberForm.style.display = snapshot.current_user?.role === "admin" ? "grid" : "none";
+    }
+
+    memberForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      statusText.textContent = "Creating invite code...";
+      try {
+        const response = await fetch("/api/family/invites", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ role: "member" })
+        });
+        if (!response.ok) {
+          const payload = await response.json().catch(() => ({ detail: "Could not create invite" }));
+          throw new Error(payload.detail || "Could not create invite");
+        }
+        const payload = await response.json();
+        inviteCodeText.textContent = `Invite code: ${payload.code}`;
+        statusText.textContent = "Invite code created.";
+      } catch (error) {
+        statusText.textContent = error.message;
+      }
+    });
+
+    taskTabs.forEach((tab) => {
+      tab.addEventListener("click", async () => {
+        currentTaskFilter = tab.dataset.taskFilter || "assigned_to_me";
+        taskTabs.forEach((item) => item.classList.toggle("active", item === tab));
+        await refreshDashboard();
+      });
+    });
+
+    async function sendMessage(text, mode = selectedMode) {
+      addMessage("user", text, MODE_LABELS[mode]);
+      statusText.textContent = "Talking to the local assistant...";
+      sendButton.disabled = true;
+      voiceButton.disabled = true;
+
+      try {
+        const response = await fetch("/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text, mode })
+        });
+
+        if (response.status === 401) {
+          window.location.href = "/login";
+          return;
+        }
+
+        const payload = await response.json();
+        const intentLabel = INTENT_LABELS[payload.intent] || "Processed";
+        addMessage("assistant", payload.reply || "No reply received.", intentLabel);
+        statusText.textContent = payload.mode === "auto"
+          ? `${intentLabel}.`
+          : `${intentLabel} using ${MODE_LABELS[payload.mode] || "selected"} mode.`;
+        await refreshDashboard();
+      } catch (error) {
+        addMessage("assistant", `Error: ${error.message}`, "Request failed");
+        statusText.textContent = "Something went wrong.";
+      } finally {
+        sendButton.disabled = false;
+        voiceButton.disabled = !recognition;
+      }
+    }
+
+    function setListeningState(nextState) {
+      isListening = nextState;
+      voiceButton.classList.toggle("listening", isListening);
+      voiceButton.textContent = isListening ? "Stop" : "Voice";
+    }
+
+    function setupVoiceInput() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+      if (!SpeechRecognition) {
+        voiceButton.disabled = true;
+        voiceButton.textContent = "Voice unavailable";
+        return;
+      }
+
+      recognition = new SpeechRecognition();
+      recognition.lang = "en-IN";
+      recognition.continuous = false;
+      recognition.interimResults = true;
+
+      recognition.addEventListener("start", () => {
+        voiceBaseText = messageInput.value.trim();
+        setListeningState(true);
+        statusText.textContent = "Listening...";
+      });
+
+      recognition.addEventListener("result", (event) => {
+        let interimTranscript = "";
+        let finalTranscript = "";
+
+        for (let index = event.resultIndex; index < event.results.length; index += 1) {
+          const transcript = event.results[index][0].transcript.trim();
+          if (event.results[index].isFinal) {
+            finalTranscript += `${transcript} `;
+          } else {
+            interimTranscript += `${transcript} `;
+          }
+        }
+
+        const spokenText = `${finalTranscript}${interimTranscript}`.trim();
+        messageInput.value = [voiceBaseText, spokenText].filter(Boolean).join(" ");
+
+        if (spokenText) {
+          statusText.textContent = `Heard: ${spokenText}`;
+        }
+      });
+
+      recognition.addEventListener("error", (event) => {
+        setListeningState(false);
+        statusText.textContent = `Voice input stopped: ${event.error}.`;
+      });
+
+      recognition.addEventListener("end", () => {
+        setListeningState(false);
+        if (messageInput.value.trim()) {
+          statusText.textContent = "Voice captured. Review it, then send.";
+        } else {
+          statusText.textContent = "No speech captured.";
+        }
+      });
+
+      voiceButton.addEventListener("click", () => {
+        if (isListening) {
+          recognition.stop();
+          return;
+        }
+
+        try {
+          recognition.start();
+        } catch (error) {
+          statusText.textContent = "Voice input is already starting.";
+        }
+      });
+    }
+
+    function setupNotifications() {
+      if (!("Notification" in window)) {
+        return;
+      }
+      if (Notification.permission === "default") {
+        Notification.requestPermission().catch(() => {});
+      }
+    }
+
+    chatForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const text = messageInput.value.trim();
+
+      if (!text) {
+        statusText.textContent = "Type a message first.";
+        return;
+      }
+
+      messageInput.value = "";
+      await sendMessage(text, selectedMode);
+    });
+
+    modeButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        setMode(button.dataset.chatMode);
+      });
+    });
+
+    logoutButton.addEventListener("click", async () => {
+      statusText.textContent = "Logging out...";
+      await fetch("/api/logout", { method: "POST" }).catch(() => {});
+      window.location.href = "/login";
+    });
+
+    document.querySelectorAll("[data-prompt]").forEach((button) => {
+      button.addEventListener("click", async () => {
+        const text = button.getAttribute("data-prompt");
+        const mode = button.getAttribute("data-mode") || "auto";
+        setMode(mode);
+        messageInput.value = "";
+        await sendMessage(text, mode);
+      });
+    });
+
+    setMode("auto");
+    setupVoiceInput();
+    setupNotifications();
+
+    refreshDashboard().catch((error) => {
+      statusText.textContent = "Dashboard failed to load.";
+      addMessage("assistant", `Error loading dashboard: ${error.message}`);
+    });
+    checkDueReminders().catch(() => {});
+
+    setInterval(() => {
+      refreshDashboard().catch(() => {
+        statusText.textContent = "Auto-refresh paused until the next successful load.";
+      });
+    }, 15000);
+
+    setInterval(() => {
+      checkDueReminders().catch(() => {});
+    }, 60000);
+  </script>
+</body>
+</html>

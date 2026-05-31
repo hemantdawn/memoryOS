@@ -1,0 +1,2 @@
+"""RAG package scaffold."""
+
